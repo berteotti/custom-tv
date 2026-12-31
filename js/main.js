@@ -132,18 +132,27 @@
     }).join('');
   }
 
+  // Fixed scenery only changes the background. The forecast always uses live weather.
+  var SCENES = {
+    dawn: { phase: 'dawn', kind: 'clear', cloud: 0.1 },
+    dusk: { phase: 'dusk', kind: 'clear', cloud: 0.1 },
+    partly: { phase: 'day', kind: 'partly', cloud: 0.5 },
+    fog: { phase: 'day', kind: 'fog', cloud: 1 },
+    storm: { phase: 'day', kind: 'storm', cloud: 1, intensity: 2 }
+  };
   function renderSky(now) {
-    var ph = phase(now), cur = weather ? weather.current : null;
-    var d = cur ? W.describe(cur.code) : { kind: 'clear', intensity: 0 };
-    var cloud = cur ? cur.cloud : 0.1;
-    var key = [ph, Math.round(cloud * 10), d.kind, now.getDate()].join('|');
+    var preset = SCENES[settings.scenery], cur = weather ? weather.current : null;
+    var ph = preset ? preset.phase : phase(now);
+    var d = preset || (cur ? W.describe(cur.code) : { kind: 'clear', intensity: 0 });
+    var cloud = preset ? preset.cloud : cur ? cur.cloud : 0.1;
+    var key = [ph, cloud, d.kind, now.getDate()].join('|');
     if (key !== skyKey) {
       skyKey = key;
       window.TVSky.render($('sky'), { phase: ph, cloud: cloud, kind: d.kind, date: now });
       window.TVLandscape.render($('landscape'), { phase: ph, cloud: cloud, kind: d.kind });
       document.body.dataset.phase = ph;
     }
-    precip.set(settings.effects ? d.kind : null, d.intensity);
+    precip.set(settings.effects ? d.kind : null, d.intensity || 0);
   }
 
   function renderAll() {
@@ -361,7 +370,8 @@
     { key: 'language', label: 'Language', values: [['pt-PT', 'Português (Portugal)'], ['en-GB', 'English']] },
     { key: 'unit', label: 'Temperature', values: [['C', 'Celsius'], ['F', 'Fahrenheit']] },
     { key: 'clock', label: 'Clock', values: [['24', '24-hour'], ['12', '12-hour']] },
-    { key: 'scenery', label: 'Scenery', values: [['auto', 'Time & weather'], ['night', 'Night'], ['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk']] },
+    { key: 'scenery', label: 'Scenery', values: [['auto', 'Time & weather'], ['night', 'Night'], ['dawn', 'Sunrise'],
+      ['day', 'Day'], ['dusk', 'Sunset'], ['partly', 'Partly cloudy'], ['fog', 'Fog'], ['storm', 'Thunderstorm']] },
     { key: 'effects', label: 'Rain & snow effects', values: [[true, 'On'], [false, 'Off']] }
   ];
   function prefValue(p) {

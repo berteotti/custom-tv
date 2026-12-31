@@ -5,7 +5,7 @@ A calm, custom Home screen for Samsung Tizen TVs. It's a small web app with a cl
 ![TV Home running on a Samsung TV](docs/screenshot.jpg)
 
 - **Weather** from [Open-Meteo](https://open-meteo.com) (no API key), with hourly and 7-day views
-- **Seven bundled landscapes** for clear, overcast, rain, snow and night, plus warmer dawn and dusk tones
+- **Twelve bundled landscapes** including sunrise, sunset, fog, thunderstorms and partly cloudy skies
 - **Optional rain and snow effects**, and an ambient mode with just the clock
 - **App row** with installed apps in your chosen order, plus tiles that switch straight to an HDMI input
 - **Remote-first navigation** that also works with the Samsung pointer and a desktop mouse
@@ -32,10 +32,14 @@ Pick how far you want to go. Each level builds on the previous one.
 
 Open `index.html` in Chrome. The desktop preview shows sample app tiles and live weather for the location in `js/config.js`. Two URL options help when checking a design:
 
-- `index.html?scenery=night` (also `dawn`, `day`, `dusk`)
+- `index.html?scenery=night` (also `dawn`, `day`, `dusk`, `partly`, `fog`, `storm`)
 - `index.html?open=forecast` (also `settings`, `ambient`)
 
 Use the arrow keys, Enter and Esc to move around as you would with the remote.
+
+## Choose a background
+
+Open **Settings → Scenery** and press **OK** to cycle through the options. **Time & weather** follows local conditions and shows sunrise and sunset for 40 minutes on either side of each event. Fog, rain, thunderstorms and snow take priority. You can also keep a favourite scene on screen without changing the weather report.
 
 ## Rearrange the Home row
 

@@ -5,16 +5,24 @@
   var generation = 0, current = -1, requested = '';
 
   function select(state) {
-    var rainy = ['drizzle', 'rain', 'storm'].indexOf(state.kind) >= 0;
-    var cloudy = state.kind === 'cloudy' || state.kind === 'fog' || state.cloud > 0.72;
-    var asset = state.kind === 'snow' ? 'snow' : rainy ? 'rainy-day' : cloudy ? 'overcast' : 'clear';
-    var filter = 'none';
-    if (state.phase === 'night') {
-      if (asset === 'snow') filter = 'brightness(0.3) saturate(0.65)';
-      else asset = rainy ? 'rainy-night' : cloudy ? 'cloudy-night' : 'night';
-    } else if (state.phase === 'dawn' || state.phase === 'dusk') {
-      filter = 'brightness(0.7) sepia(0.22) saturate(0.8)';
+    var night = state.phase === 'night', twilight = state.phase === 'dawn' || state.phase === 'dusk';
+    var cloudy = state.kind === 'cloudy' || state.cloud > 0.72;
+    var asset, filter = 'none';
+    if (state.kind === 'snow' || state.kind === 'fog' || state.kind === 'storm') {
+      asset = state.kind;
+      if (night) filter = 'brightness(0.3) saturate(0.65)';
+    } else if (state.kind === 'drizzle' || state.kind === 'rain') {
+      asset = night ? 'rainy-night' : 'rainy-day';
+    } else if (twilight) {
+      asset = state.phase === 'dawn' ? 'sunrise' : 'sunset';
+      if (cloudy) filter = 'brightness(0.8) saturate(0.5)';
+      return { asset: asset, filter: filter };
+    } else if (night) {
+      asset = cloudy ? 'cloudy-night' : 'night';
+    } else {
+      asset = cloudy ? 'overcast' : state.kind === 'partly' ? 'partly' : 'clear';
     }
+    if (twilight) filter = 'brightness(0.7) sepia(0.22) saturate(0.8)';
     return { asset: asset, filter: filter };
   }
 

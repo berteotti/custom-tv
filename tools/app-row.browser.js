@@ -140,6 +140,21 @@ window.addEventListener('load', function () { setTimeout(async function () {
     check(focused() && focused().classList.contains('tile') && visible(focused()), 'row reachable after forecast');
   }
   open('settings');
+  if (count === 1) {
+    var scenery = document.querySelector('[data-pref="scenery"]');
+    var forecast = document.getElementById('wxCond').textContent;
+    for (var scene of ['sunrise', 'overcast', 'sunset', 'partly', 'fog', 'storm']) {
+      scenery.click();
+      var landscape = document.getElementById('landscape');
+      for (var wait = 0; wait < 20 && landscape.dataset.scene !== scene; wait++) {
+        await new Promise(function (resolve) { setTimeout(resolve, 20); });
+      }
+      check(landscape.dataset.scene === scene, 'scenery setting loads ' + scene);
+      check(document.getElementById('wxCond').textContent === forecast, 'forecast unchanged for ' + scene);
+    }
+    scenery.click(); // automatic
+    scenery.click(); // restore night
+  }
   document.querySelector('[data-pref="language"]').click();
   check(document.documentElement.lang === 'en-GB', 'language switching works without pager');
   if (count) {
