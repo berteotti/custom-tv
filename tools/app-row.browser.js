@@ -115,7 +115,7 @@ window.addEventListener('load', function () { setTimeout(async function () {
       check(visible(focused()), 'right focus fully visible ' + i);
       var label = focused().querySelector('.tile-name'), css = getComputedStyle(label);
       check(label.offsetHeight && label.textContent.trim() && css.opacity === '1' && css.mixBlendMode === 'normal' &&
-        css.textShadow !== 'none' && css.backgroundColor === 'rgba(0, 0, 0, 0)', 'outlined name with transparent background ' + i);
+        css.textShadow === 'none' && css.backgroundColor === 'rgba(0, 0, 0, 0)', 'unoutlined name with transparent background ' + i);
       var id = focused().dataset.app;
       if (id === 'test.light' || id === 'test.tint') check(css.color === 'rgb(6, 10, 16)', 'dark letters on ' + id);
       if (id === 'test.dark' || id === 'test.broken') check(css.color === 'rgb(255, 255, 255)', 'white letters on ' + id);
