@@ -4,11 +4,12 @@ import argparse
 import asyncio
 import json
 import os
-import re
 import shlex
 import sys
 import uuid
 from pathlib import Path, PurePosixPath
+
+from helper_build import helper_files
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS / "vendor/samsung-tv-root"))
@@ -16,39 +17,6 @@ from samsung_tv_root.archive_root import probe
 from samsung_tv_root.sdb import SdbClient, find_sdb
 
 MODES = ("quiet", "restore")
-HELPER_FILES = (
-    "NotificationSettings.dll",
-    "NotificationSettings.deps.json",
-    "NotificationSettings.runtimeconfig.json",
-)
-
-
-def _detect_runtime(client):
-    """Return 'out31' for .NET 3.1 TVs or 'out' for .NET 6+."""
-    result = client.capture(
-        "/usr/bin/dotnet --list-runtimes 2>&1"
-        " || readlink -f /usr/share/dotnet.tizen/netcoreapp",
-        timeout=15,
-    )
-    output = result.output.split("\n[exit:")[0]
-    for line in output.splitlines():
-        if re.match(r"Microsoft\.NETCore\.App [6-9]\.", line):
-            return "out"
-    return "out31"
-
-
-def _resolve_helper(parser, client):
-    """Find the compiled helper directory for this TV's runtime."""
-    suffix = _detect_runtime(client)
-    directory = TOOLS / "notification-settings" / suffix
-    files = [directory / name for name in HELPER_FILES]
-    if all(path.is_file() for path in files):
-        return files
-    fallback = TOOLS / "notification-settings/out"
-    files = [fallback / name for name in HELPER_FILES]
-    if all(path.is_file() for path in files):
-        return files
-    parser.error("Compiled helper missing; run tools/build-helpers.sh first.")
 
 
 def main():
@@ -61,7 +29,12 @@ def main():
     client = SdbClient(find_sdb(), args.tv)
     client.connect()
     client.require_device()
-    files = _resolve_helper(parser, client)
+    result = client.capture(
+        "/usr/bin/dotnet --list-runtimes 2>&1"
+        " || readlink -f /usr/share/dotnet.tizen/netcoreapp",
+        timeout=15,
+    )
+    files = helper_files(TOOLS / "notification-settings", "NotificationSettings", result.output)
     remote = PurePosixPath("/home/owner/share/tmp/sdk_tools") / ("tvhome-notification-" + uuid.uuid4().hex)
     created = client.capture("mkdir -m 777 " + str(remote), timeout=20)
     if "[exit:0]" not in created.output:
