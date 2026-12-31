@@ -37,12 +37,16 @@ Open `index.html` in Chrome. The desktop preview shows sample app tiles and live
 
 Use the arrow keys, Enter and Esc to move around as you would with the remote.
 
+## Rearrange the Home row
+
+Highlight an app or HDMI input and press **Down**. Use **Left** and **Right** to move it, then press **OK** to save or **Back** to cancel. The launcher remembers the order on this device. Use **Settings → Apps on Home** to show or hide tiles.
+
 ## Customise
 
 Everything you're likely to change is in [`js/config.js`](js/config.js):
 
 - your weather location
-- which apps come first, and in what order
+- the initial app order before you rearrange the row
 - HDMI input tiles
 - the default language, units and clock
 

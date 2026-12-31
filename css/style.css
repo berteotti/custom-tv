@@ -286,6 +286,29 @@ h1 {
   mix-blend-mode: difference;
 }
 .empty { grid-column: 1 / -1; font-size: 24px; color: var(--fg2); padding: 40px 0; }
+.grid.moving .tile.focused {
+  box-shadow: 0 0 0 2px var(--ring-gap), 0 0 0 6px var(--accent);
+}
+#moveHint, #moveControls {
+  position: absolute;
+  top: 100%;
+  margin-top: 12px;
+  transform: translateX(-50%);
+  font-size: 21px;
+  white-space: nowrap;
+}
+#moveHint { padding: 10px 20px; color: var(--fg2); text-shadow: 0 2px 6px #000; }
+#moveControls {
+  left: 50%;
+  background: rgba(8, 14, 30, 0.85);
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#moveControls button { padding: 0 18px; height: 46px; border-radius: 14px; vertical-align: middle; }
+#moveControls b { color: var(--accent); margin-right: 6px; }
+#moveControls button:disabled { opacity: 0.35; }
+#moveHint:hover, #moveControls button:enabled:hover { color: #fff; background: var(--glass); }
+#moveHint:hover { border-radius: 14px; }
 
 /* ---------- overlays ---------- */
 .overlay {

@@ -55,6 +55,14 @@
 
       <section class="apps">
         <div class="grid-viewport"><div class="grid" id="grid"></div></div>
+        <button id="moveHint" data-move="start" hidden>↓ <span data-i18n="Move app">Mover aplicação</span></button>
+        <div id="moveControls" hidden>
+          <button data-move="left" data-i18n-label="Move left">←</button>
+          <span id="movePosition" aria-live="polite"></span>
+          <button data-move="right" data-i18n-label="Move right">→</button>
+          <button data-move="save"><b>OK</b> <span data-i18n="Save">Guardar</span></button>
+          <button data-move="cancel"><b data-i18n="Back">Voltar</b> <span data-i18n="Cancel">Cancelar</span></button>
+        </div>
       </section>
     </main>
 

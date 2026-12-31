@@ -4,7 +4,7 @@ window.TV_HOME_CONFIG = {
   location: { name: 'Porto', latitude: 41.1496, longitude: -8.611 },
   locale: 'en-GB',
   weatherRefreshMinutes: 15,
-  // Tiles pinned first, in this order. List installed app IDs with:
+  // Initial tile order, before the viewer saves a custom order. List installed app IDs with:
   //   ~/tizen-studio/tools/sdb -s <tv-ip>:26101 shell 0 vd_applist   (use the app_tizen_id lines)
   // `name` and `icon` are optional and override what the TV reports.
   // Inputs are not apps: give them an `input.*` id and a `source`.
@@ -20,5 +20,5 @@ window.TV_HOME_CONFIG = {
   ],
   // language: 'en-GB' or 'pt-PT'. hidden: [] shows every installed app on first run;
   // null hides everything not listed in homeApps. Viewers can change all of these in Settings.
-  defaults: { language: 'en-GB', unit: 'C', clock: '24', scenery: 'auto', effects: true, hidden: [] }
+  defaults: { language: 'en-GB', unit: 'C', clock: '24', scenery: 'auto', effects: true, hidden: [], appOrder: [] }
 };

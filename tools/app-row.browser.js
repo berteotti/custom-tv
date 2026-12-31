@@ -14,19 +14,26 @@ var days = Array.from({ length: 7 }, function (_, i) {
 var fixture = { fetchedAt: Date.now(), current: { temp: 13, feels: 12, humidity: 87, wind: 5, code: 3, isDay: false, cloud: 1 }, daily: days, hourly: [] };
 TVWeather.cached = function () { return fixture; };
 TVWeather.fetch = function () { return Promise.resolve(fixture); };
-var apps = TV_HOME_CONFIG.homeApps.filter(function (a) { return a.id !== 'input.hdmi2'; });
+// Give the fixture a predictable order even with no configured Home apps.
+var apps = [
+  { id: 'test.a', name: 'App A' }, { id: 'test.b', name: 'App B' },
+  { id: 'test.c', name: 'App C' }, { id: 'input.hdmi1', name: 'HDMI 1', source: { type: 'HDMI', number: 1 } }
+];
+TV_HOME_CONFIG.homeApps = apps.slice();
 while (apps.length < count) apps.push({ id: 'extra.' + apps.length, name: 'Additional app ' + apps.length });
 apps = apps.slice(0, count);
 TVApps.list = function () { return Promise.resolve(apps); };
 var launched = [];
 TVApps.launch = function (id) { launched.push(id); return Promise.resolve(); };
 TVApps.exit = function () {};
-localStorage.setItem('tvhome.settings.v1', JSON.stringify({ language: 'pt-PT', unit: 'C', clock: '24', scenery: 'night', effects: false, hidden: [] }));
+var savedRun = JSON.parse(sessionStorage.getItem('savedRun'));
+if (!savedRun) localStorage.setItem('tvhome.settings.v1', JSON.stringify({ language: 'pt-PT', unit: 'C', clock: '24', scenery: 'night', effects: false, hidden: [] }));
 window.addEventListener('load', function () { setTimeout(async function () {
-  var failures = [], checks = 0;
+  var failures = savedRun ? savedRun.failures : [], checks = savedRun ? savedRun.checks : 0;
   function check(ok, label) { checks++; if (!ok) failures.push(label); }
   function key(n) { document.dispatchEvent(new KeyboardEvent('keydown', { keyCode: n, bubbles: true })); }
   function tiles() { return Array.from(document.querySelectorAll('#grid .tile')); }
+  function ids() { return tiles().map(function (el) { return el.dataset.app; }); }
   function focused() { return document.querySelector('#home .focused'); }
   function point(el) { el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })); }
   function open(id) { document.querySelector('#home [data-action="' + id + '"]').click(); }
@@ -36,6 +43,50 @@ window.addEventListener('load', function () { setTimeout(async function () {
   }
   check(!document.querySelector('.apps-head') && !document.getElementById('pager'), 'heading and count removed');
   check(tiles().length === count, 'initial app count');
+  var hint = document.getElementById('moveHint'), controls = document.getElementById('moveControls');
+  check(hint.hidden === (count < 2), 'move hint only with multiple tiles');
+  if (savedRun) {
+    sessionStorage.removeItem('savedRun');
+    check(ids().join() === savedRun.order, 'order persists on reload');
+    check(focused() === tiles()[0], 'new first app receives initial focus');
+  } else if (count >= 4) {
+    var before = ids(), first = focused();
+    key(40); key(37);
+    check(!controls.hidden && tiles()[0] === first, 'Down starts move, left stops at first');
+    point(tiles()[1]); tiles()[1].click(); key(38);
+    check(focused() === first && !launched.length, 'move locks focus and prevents launch');
+    for (var n = 1; n <= count; n++) {
+      key(39);
+      check(tiles()[Math.min(n, count - 1)] === first && visible(first), 'move right with scrolling ' + n);
+    }
+    key(10009);
+    check(controls.hidden && ids().join() === before.join() && focused() === first && visible(first), 'TV Back restores order and focus');
+    var setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () { throw new Error('Storage full'); };
+    try { key(40); key(39); key(13); } finally { Storage.prototype.setItem = setItem; }
+    check(!controls.hidden && document.getElementById('toast').textContent.includes('guardar'), 'failed save leaves move open for retry');
+    key(27);
+    check(ids().join() === before.join(), 'cancel after storage failure restores order');
+    open('settings');
+    document.querySelectorAll('[data-toggle]')[1].click(); key(27);
+    point(tiles()[2]); // HDMI shortcut with the second app hidden
+    key(40); key(37); key(37); key(13);
+    check(controls.hidden && focused().dataset.app === before[3] && !launched.length, 'OK saves HDMI move without launching');
+    open('settings');
+    var rows = document.querySelectorAll('[data-toggle]');
+    check(rows[0].dataset.toggle === before[3] && rows[1].classList.contains('off'), 'Settings reflects order and keeps hidden slot');
+    rows[1].click(); key(27);
+    var expected = [before[3], before[1], before[0], before[2]].concat(before.slice(4));
+    check(ids().join() === expected.join(), 'show restores hidden app in place');
+    point(tiles()[0]); hint.click();
+    controls.querySelector('[data-move="right"]').click();
+    check(focused() === tiles()[1], 'pointer can move app');
+    controls.querySelector('[data-move="cancel"]').click();
+    check(ids().join() === expected.join() && controls.hidden, 'pointer can cancel');
+    sessionStorage.setItem('savedRun', JSON.stringify({ order: expected.join(), failures: failures.concat(window.__rowErrors), checks: checks }));
+    location.reload();
+    return;
+  }
   if (count) {
     var list = tiles();
     var tops = list.map(function (el) { return el.offsetTop; });
@@ -78,6 +129,11 @@ window.addEventListener('load', function () { setTimeout(async function () {
   Array.from(document.querySelectorAll('[data-toggle]')).forEach(function (el) { el.click(); });
   document.querySelector('[data-pref="language"]').click(); key(27);
   if (count) { point(tiles()[0]); check(visible(focused()), 'restored row has focus margin'); }
+  if (count === 12) {
+    key(40); key(39);
+    var rect = controls.getBoundingClientRect();
+    check(rect.top > focused().getBoundingClientRect().bottom && rect.bottom <= window.innerHeight, 'move controls fit below row');
+  }
   var report = document.createElement('script'); report.id = 'row-check-result'; report.type = 'application/json';
   report.textContent = JSON.stringify({ count: count, checks: checks, failures: failures, errors: window.__rowErrors });
   document.body.appendChild(report);
