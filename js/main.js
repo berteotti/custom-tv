@@ -172,6 +172,17 @@
     return list.slice().sort(function (a, b) { return rank(a) - rank(b) || a.name.localeCompare(b.name); });
   }
 
+  // Choose the higher-contrast caption using the tile's relative luminance.
+  function setTileColor(tile, r, g, b) {
+    function linear(channel) {
+      var c = channel / 255;
+      return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    }
+    var luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    tile.style.background = 'rgb(' + r + ',' + g + ',' + b + ')';
+    tile.classList.toggle('light', luminance > 0.185);
+  }
+
   // If an icon is a full opaque tile, extend its edge colour across the tile.
   function tintFromIcon(img, tile) {
     try {
@@ -183,7 +194,7 @@
         if (px[o + 3] < 200) return;
         r += px[o]; g += px[o + 1]; b += px[o + 2];
       }
-      tile.style.background = 'rgb(' + Math.round(r / 4) + ',' + Math.round(g / 4) + ',' + Math.round(b / 4) + ')';
+      setTileColor(tile, Math.round(r / 4), Math.round(g / 4), Math.round(b / 4));
     } catch (e) { /* cross-origin icon: keep brand colour */ }
   }
 
@@ -203,11 +214,19 @@
       tile.innerHTML = '<span class="tile-name">' + esc(a.name) + '</span>';
       if (a.icon) {
         var bc = brandColor(a);
-        if (bc) tile.style.background = bc; else tile.classList.add('plain');
+        if (bc) {
+          var rgb = parseInt(bc.slice(1), 16);
+          setTileColor(tile, rgb >> 16, (rgb >> 8) & 255, rgb & 255);
+        } else tile.classList.add('plain');
         var img = new Image();
         img.alt = '';
         img.onload = function () { if (!a.sample) tintFromIcon(img, tile); };
-        img.onerror = function () { img.remove(); tile.style.background = ''; tile.classList.add('no-icon'); };
+        img.onerror = function () {
+          img.remove();
+          tile.style.background = '';
+          tile.classList.remove('light');
+          tile.classList.add('no-icon');
+        };
         img.src = a.icon;
         tile.insertBefore(img, tile.firstChild);
       } else tile.classList.add('no-icon');

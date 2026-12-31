@@ -22,8 +22,12 @@ var apps = [
 TV_HOME_CONFIG.homeApps = apps.slice();
 while (apps.length < count) apps.push({ id: 'extra.' + apps.length, name: 'Additional app ' + apps.length });
 if (count === 12) {
+  apps[6] = { id: 'test.light', name: 'YouTube', icon: 'icon.png', sample: true };
+  apps[7] = { id: 'test.dark', name: 'Netflix', icon: 'icon.png', sample: true };
   apps[8] = { id: 'test.preview', name: 'A Long Streaming App Name That Needs Two Lines', icon: 'icon.png', sample: true };
   apps[9] = { id: 'test.broken', name: 'YouTube', icon: 'data:image/png;base64,AAAA' };
+  apps[10] = { id: 'test.tint', name: 'Netflix', icon: 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="orange"/></svg>') };
 }
 apps = apps.slice(0, count);
 TVApps.list = function () { return Promise.resolve(apps); };
@@ -111,7 +115,10 @@ window.addEventListener('load', function () { setTimeout(async function () {
       check(visible(focused()), 'right focus fully visible ' + i);
       var label = focused().querySelector('.tile-name'), css = getComputedStyle(label);
       check(label.offsetHeight && label.textContent.trim() && css.opacity === '1' && css.mixBlendMode === 'normal' &&
-        css.color === 'rgb(255, 255, 255)' && css.backgroundColor === 'rgb(16, 23, 37)', 'high contrast name ' + i);
+        css.textShadow !== 'none' && css.backgroundColor === 'rgba(0, 0, 0, 0)', 'outlined name with transparent background ' + i);
+      var id = focused().dataset.app;
+      if (id === 'test.light' || id === 'test.tint') check(css.color === 'rgb(6, 10, 16)', 'dark letters on ' + id);
+      if (id === 'test.dark' || id === 'test.broken') check(css.color === 'rgb(255, 255, 255)', 'white letters on ' + id);
       var icon = focused().querySelector('img');
       if (icon) check(icon.getBoundingClientRect().bottom <= label.getBoundingClientRect().top + 1, 'name clears icon ' + i);
     }

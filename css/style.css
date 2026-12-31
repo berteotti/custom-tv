@@ -269,11 +269,13 @@ h1 {
   flex: none;
   box-sizing: border-box;
   width: 100%;
-  padding: 10px 12px;
+  padding: 10px 8px;
   color: #fff;
-  background: #101725;
+  --outline: rgba(0, 0, 0, 0.65);
+  text-shadow: -1px 0 var(--outline), 1px 0 var(--outline), 0 -1px var(--outline),
+    0 1px var(--outline), 0 1px 3px var(--outline);
   font-size: 21px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
@@ -281,6 +283,10 @@ h1 {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+.tile.light .tile-name {
+  color: #060a10;
+  --outline: rgba(255, 255, 255, 0.48);
 }
 .tile.no-icon { background: #101725; }
 .tile.no-icon .tile-name { font-size: 28px; -webkit-line-clamp: 4; }
