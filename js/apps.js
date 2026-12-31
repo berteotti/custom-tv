@@ -38,7 +38,7 @@
   function list() {
     if (!isTizen) {
       if (homeApps.length) return Promise.resolve(homeApps.map(function (a) {
-        return { id: a.id, name: a.name, icon: a.icon, source: a.source, sample: true };
+        return { id: a.id, name: a.name || a.id, icon: a.icon, source: a.source, sample: true };
       }));
       return Promise.resolve(SAMPLE.map(function (s) {
         return { id: s[0], name: s[1], icon: sampleIcon(s[1], s[2], s[3]), sample: true };
@@ -51,9 +51,12 @@
           return a.id !== me && (a.show || homeApps.some(function (h) { return h.id === a.id; }));
         }).map(function (a) {
           var home = homeApps.filter(function (h) { return h.id === a.id; })[0];
-          return { id: a.id, name: home ? home.name : a.name, icon: home ? home.icon : iconUrl(a.iconPath) };
+          return { id: a.id, name: (home && home.name) || a.name || a.id, icon: (home && home.icon) || iconUrl(a.iconPath) };
         });
-        resolve(apps.concat(homeApps.filter(function (a) { return a.source; })));
+        var inputs = homeApps.filter(function (a) { return a.source; }).map(function (a) {
+          return { id: a.id, name: a.name || a.id, icon: a.icon, source: a.source };
+        });
+        resolve(apps.concat(inputs));
       }, function (err) { reject(new Error(err && err.message || 'Could not read installed apps')); });
     });
   }

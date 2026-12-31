@@ -43,7 +43,7 @@ function tv(options = {}) {
       }
     }
   };
-  return { api: app(device).TVApps, calls };
+  return { api: app(device, options.homeApps).TVApps, calls };
 }
 
 test('shipped config loads and every icon it names is bundled', () => {
@@ -81,6 +81,19 @@ test('installed pinned apps survive show=false; self and hidden system apps are 
   assert.equal(tiles[0].name, 'Netflix');
   assert.equal(tiles[0].icon, 'css/app-icons/netflix.png');
   assert.equal(tiles[1].icon, 'file:///other.png');
+});
+
+test('missing overrides use the TV name and icon, with IDs as a last resort', async () => {
+  const homeApps = [{ id: 'player' }, { id: 'input.hdmi3', source: { type: 'HDMI', number: 3 } }];
+  const { api } = tv({ homeApps, apps: [
+    { id: 'player', name: 'Media Player', iconPath: '/player.png' },
+    { id: 'other', name: '', show: true }
+  ] });
+  const tiles = await api.list();
+  assert.deepEqual(Array.from(tiles, t => t.name), ['Media Player', 'other', 'input.hdmi3']);
+  assert.equal(tiles[0].icon, 'file:///player.png');
+  const preview = await app(undefined, homeApps).TVApps.list();
+  assert.deepEqual(Array.from(preview, t => t.name), ['player', 'input.hdmi3']);
 });
 
 test('regular apps launch by exact installed ID', async () => {

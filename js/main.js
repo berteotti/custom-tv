@@ -184,7 +184,6 @@
         r += px[o]; g += px[o + 1]; b += px[o + 2];
       }
       tile.style.background = 'rgb(' + Math.round(r / 4) + ',' + Math.round(g / 4) + ',' + Math.round(b / 4) + ')';
-      tile.classList.add('opaque');
     } catch (e) { /* cross-origin icon: keep brand colour */ }
   }
 
@@ -201,14 +200,14 @@
       tile.className = 'tile focusable' + (a.sample ? ' sample' : '');
       tile.dataset.app = a.id;
       tile.dataset.idx = i;
-      var bc = brandColor(a);
-      if (bc) tile.style.background = bc; else tile.classList.add('plain');
       tile.innerHTML = '<span class="tile-name">' + esc(a.name) + '</span>';
       if (a.icon) {
+        var bc = brandColor(a);
+        if (bc) tile.style.background = bc; else tile.classList.add('plain');
         var img = new Image();
         img.alt = '';
         img.onload = function () { if (!a.sample) tintFromIcon(img, tile); };
-        img.onerror = function () { img.remove(); tile.classList.add('no-icon'); };
+        img.onerror = function () { img.remove(); tile.style.background = ''; tile.classList.add('no-icon'); };
         img.src = a.icon;
         tile.insertBefore(img, tile.firstChild);
       } else tile.classList.add('no-icon');

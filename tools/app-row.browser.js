@@ -17,10 +17,14 @@ TVWeather.fetch = function () { return Promise.resolve(fixture); };
 // Give the fixture a predictable order even with no configured Home apps.
 var apps = [
   { id: 'test.a', name: 'App A' }, { id: 'test.b', name: 'App B' },
-  { id: 'test.c', name: 'App C' }, { id: 'input.hdmi1', name: 'HDMI 1', source: { type: 'HDMI', number: 1 } }
+  { id: 'test.c', name: 'App C' }, { id: 'input.hdmi1', name: 'HDMI 1', icon: 'css/app-icons/hdmi.svg', source: { type: 'HDMI', number: 1 } }
 ];
 TV_HOME_CONFIG.homeApps = apps.slice();
 while (apps.length < count) apps.push({ id: 'extra.' + apps.length, name: 'Additional app ' + apps.length });
+if (count === 12) {
+  apps[8] = { id: 'test.preview', name: 'A Long Streaming App Name That Needs Two Lines', icon: 'icon.png', sample: true };
+  apps[9] = { id: 'test.broken', name: 'YouTube', icon: 'data:image/png;base64,AAAA' };
+}
 apps = apps.slice(0, count);
 TVApps.list = function () { return Promise.resolve(apps); };
 var launched = [];
@@ -39,7 +43,7 @@ window.addEventListener('load', function () { setTimeout(async function () {
   function open(id) { document.querySelector('#home [data-action="' + id + '"]').click(); }
   function visible(el) {
     var r = el.getBoundingClientRect(), v = document.querySelector('.grid-viewport').getBoundingClientRect();
-    return r.left - 5 >= v.left && r.right + 5 <= v.right && r.top - 5 >= v.top && r.bottom + 5 <= v.bottom;
+    return r.left - 7 >= v.left && r.right + 7 <= v.right && r.top - 7 >= v.top && r.bottom + 7 <= v.bottom;
   }
   check(!document.querySelector('.apps-head') && !document.getElementById('pager'), 'heading and count removed');
   check(tiles().length === count, 'initial app count');
@@ -92,11 +96,24 @@ window.addEventListener('load', function () { setTimeout(async function () {
     var tops = list.map(function (el) { return el.offsetTop; });
     check(tops.every(function (top) { return top === tops[0]; }), 'single horizontal row');
     var stage = document.getElementById('stage').getBoundingClientRect();
-    check(list[0].getBoundingClientRect().top > stage.top + stage.height * 0.74, 'row near screen bottom');
+    var row = document.getElementById('grid').getBoundingClientRect();
+    check(row.top > stage.top + stage.height * 0.74, 'row near screen bottom');
+    check(focused().getBoundingClientRect().height > row.height * 1.14, 'focused tile is visibly larger');
+    check(focused().getBoundingClientRect().top - 7 > document.querySelector('.hero').getBoundingClientRect().bottom, 'focus clears weather and greeting');
+    if (count === 12) {
+      var preview = document.querySelector('[data-app="test.preview"] .tile-name');
+      check(preview.offsetHeight > 60 && preview.scrollHeight <= preview.clientHeight + 1, 'long preview name wraps fully');
+      check(document.querySelector('[data-app="test.broken"]').classList.contains('no-icon'), 'failed icon falls back to text');
+    }
     check(visible(focused()), 'initial focus has margin');
     for (var i = 0; i < count * 2 + 1; i++) {
       key(39); check(focused() === list[(i + 1) % count], 'right navigation ' + i);
       check(visible(focused()), 'right focus fully visible ' + i);
+      var label = focused().querySelector('.tile-name'), css = getComputedStyle(label);
+      check(label.offsetHeight && label.textContent.trim() && css.opacity === '1' && css.mixBlendMode === 'normal' &&
+        css.color === 'rgb(255, 255, 255)' && css.backgroundColor === 'rgb(16, 23, 37)', 'high contrast name ' + i);
+      var icon = focused().querySelector('img');
+      if (icon) check(icon.getBoundingClientRect().bottom <= label.getBoundingClientRect().top + 1, 'name clears icon ' + i);
     }
     point(list[0]); key(37);
     check(focused() === list[count - 1], 'left from first wraps to last');
