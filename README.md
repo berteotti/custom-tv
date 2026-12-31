@@ -15,7 +15,7 @@ A calm, custom Home screen for Samsung Tizen TVs. It's a small web app with a cl
 > [!WARNING]
 > This is a hobby project and is not affiliated with Samsung. Level 1 installs an ordinary app.
 > Levels 2 and 3 use a temporary root session and change system settings on the TV.
-> They were tested on **one TV only**, and a mistake there could leave your TV in a bad state.
+> Testing varies by model and level. A mistake could leave your TV in a bad state.
 > Read each guide fully, take the backups it describes and proceed at your own risk.
 
 ## Three levels
@@ -69,6 +69,7 @@ extras/                              TV backup and privacy scripts (levels 2 and
 
 ```bash
 node --test tools/*.test.cjs
+python3 -m unittest discover -s tools -p 'test_*.py'
 ```
 
 ## Credits

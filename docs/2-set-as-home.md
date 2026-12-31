@@ -1,7 +1,7 @@
 # 2. Make it the Home button
 
 > [!WARNING]
-> This step runs commands as root on your TV. It worked on the TV listed in the README, but it hasn't been tested on any other. Take the backup in step 3 before you change anything, and keep the rollback command handy.
+> This step runs commands as root on your TV. Testing is limited to the models described below. Take the backup in step 3 before you change anything, and keep the rollback command handy.
 
 At level 1, the remote's Home button still opens Samsung's launcher (`com.samsung.tv.csfs`). The TV decides what Home opens from a per-user setting. Developer Mode doesn't let you change that setting, but a short root session can.
 
@@ -23,7 +23,8 @@ Commands time out after 45 seconds, and each output stream is capped at 1 MiB. D
 
 - [Level 1](1-install.md) done, with TV Home installed.
 - Python 3.12. Other recent versions are probably fine but haven't been tested.
-- A .NET SDK that can build `net6.0` projects ([download](https://dotnet.microsoft.com/download)).
+- A .NET SDK that can build both `net6.0` and `netcoreapp3.1` projects ([download](https://dotnet.microsoft.com/download)).
+- Keep your firewall enabled. If a temporary exception is necessary, limit it to the TV's IP, TCP and the specific listening port. Remove it immediately afterwards. If you can't identify the port, stop here.
 
 ## Step 1: build the helpers
 
@@ -47,15 +48,30 @@ Look for `uid=0` in the output and `"system_files_unchanged": true` in the repor
 
 ## Step 3: back up
 
+Create the archive and note the 64-character SHA-256 printed in the command output. Stop if the command fails or times out.
+
 ```bash
 tools/tv-root.py --command "$(cat extras/backup-tv-state.sh)"
 ```
 
+The archive contains SQLite snapshots of the package, app-service, notification and app-context databases and the systemd override folders. Keep it private. Download it into a new directory so an earlier backup stays intact.
+
 ```bash
-~/tizen-studio/tools/sdb -s "$TV_IP:26101" pull /home/owner/share/tmp/sdk_tools/tv-home-backup.tgz .
+backup_dir=$(mktemp -d ./backup-XXXXXXXX) &&
+  ~/tizen-studio/tools/sdb -s "$TV_IP:26101" pull /home/owner/share/tmp/sdk_tools/tv-home-backup.tgz "$backup_dir/" &&
+  shasum -a 256 "$backup_dir/tv-home-backup.tgz"
 ```
 
-The first command takes consistent SQLite snapshots of the package, app-service, notification and app-context databases. It saves them with the systemd override folders in one archive. The second command copies that archive to your computer. Compare its SHA-256 with the one printed by the first command, and keep it private.
+**Stop if the checksums differ.** Keep the verified directory for recovery.
+
+> **Tizen 6.5** may reject the download with “You cannot pull files from this path”. In that case, replace `PASTE_SHA256_HERE` below with the original checksum. The local decoder checks the command result and checksum before saving a new file. It refuses to overwrite an existing file.
+>
+> ```bash
+> tools/tv-root.py --command 'base64 /home/owner/share/tmp/sdk_tools/tv-home-backup.tgz' \
+>   | python3 tools/save_backup.py PASTE_SHA256_HERE tv-home-backup.tgz
+> ```
+>
+> The 1 MiB output limit also applies to the encoded data. Larger backups may be truncated and will fail verification. **Do not proceed without a verified backup.**
 
 The archive is for diagnosis and careful recovery. **Never copy the snapshots over the live databases.** Use the rollback commands below instead.
 
@@ -93,6 +109,14 @@ Always do this **before** uninstalling TV Home.
 4. sets the new target and reads it back
 5. sets the old target back if the read-back doesn't match
 
+## Tested TVs
+
+| Model | Year | Tizen | .NET runtime | Result |
+| --- | --- | --- | --- | --- |
+| QN55S95BAFXZA (S95B) | 2022 | 6.5 | 3.1.3 | Root, home routing and backup all work |
+
+The TU50DU7105KXXC uses a custom .NET 6.0.9 host. The settings tools select a local build from the detected runtime and stop if they cannot identify it or the matching files are missing.
+
 ## Known gaps
 
-Persistence after a cold reboot was **not** verified on the test TV. If Home reverts after unplugging the TV, run step 5 again.
+Persistence after a cold reboot was **not** verified on either test TV. If Home reverts after unplugging the TV, run step 5 again.
